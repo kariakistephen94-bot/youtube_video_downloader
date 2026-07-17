@@ -35,6 +35,15 @@ export function isValidYouTubeUrl(url: string): boolean {
   return YT_URL_RE.test(url.trim());
 }
 
+// YouTube increasingly demands a signed-in session ("Sign in to confirm you're
+// not a bot"). Setting YT_COOKIES_BROWSER to the browser you're logged into
+// YouTube with (e.g. "chrome", "safari", "firefox", "brave", "edge") lets
+// yt-dlp borrow those cookies. Optionally scope to a profile: "chrome:Default".
+export function cookieArgs(): string[] {
+  const browser = process.env.YT_COOKIES_BROWSER?.trim();
+  return browser ? ["--cookies-from-browser", browser] : [];
+}
+
 // Run yt-dlp and capture stdout. Rejects with stderr on non-zero exit.
 export function runYtDlp(
   bin: string,

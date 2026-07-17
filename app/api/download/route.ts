@@ -5,7 +5,7 @@ import { createReadStream } from "node:fs";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ytDlpBin, isValidYouTubeUrl } from "@/lib/ytdlp";
+import { ytDlpBin, isValidYouTubeUrl, cookieArgs } from "@/lib/ytdlp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
     "5",
     "--extractor-args",
     "youtube:player_client=default,android_vr",
+    ...cookieArgs(),
   ];
   let expectedExt = "mp4";
 

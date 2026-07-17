@@ -87,6 +87,27 @@ prepare.
 
 ---
 
+## "Sign in to confirm you're not a bot"
+
+YouTube sometimes requires a signed-in session (common on music/radio links).
+To get past it, let yt-dlp borrow your browser's YouTube login cookies.
+
+Create a file named **`.env.local`** in this folder with the browser you're
+logged into YouTube with:
+
+```bash
+# Options: chrome, safari, firefox, brave, edge, chromium
+YT_COOKIES_BROWSER=chrome
+```
+
+Then restart the app (`Ctrl+C`, then `npm run dev`). You must be logged into
+YouTube in that browser. (`.env.local` is git-ignored, so this stays on your
+machine.)
+
+> On macOS, reading **Safari** cookies requires giving your terminal "Full Disk
+> Access" (System Settings → Privacy & Security). **Chrome** and **Firefox**
+> generally work without that.
+
 ## Notes
 
 - **Downloads not starting / errors?** Update yt-dlp — YouTube changes often

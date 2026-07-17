@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ytDlpBin, runYtDlp, isValidYouTubeUrl } from "@/lib/ytdlp";
+import { ytDlpBin, runYtDlp, isValidYouTubeUrl, cookieArgs } from "@/lib/ytdlp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
       "--no-warnings",
       "--extractor-args",
       "youtube:player_client=default,android_vr",
+      ...cookieArgs(),
       url,
     ]);
     const meta = JSON.parse(stdout);
