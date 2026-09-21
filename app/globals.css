@@ -247,3 +247,98 @@ button {
   margin-top: 40px;
   line-height: 1.6;
 }
+
+.convert-head {
+  padding: 16px 16px 0;
+}
+
+.convert-head h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.convert-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.convert-body {
+  padding: 16px;
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.drop:hover,
+.drop.has-file {
+  border-color: var(--accent);
+}
+
+.drop.has-file {
+  color: var(--text);
+}
+
+.drop span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.drop input {
+  display: none;
+}
+
+select {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 14px 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+select:focus {
+  border-color: var(--accent);
+}
+
+.progress {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 14px;
+}

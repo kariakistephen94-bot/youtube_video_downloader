@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ytDlpBin, runYtDlp, isValidYouTubeUrl, cookieArgs } from "@/lib/ytdlp";
+import { ytDlpBin, runYtDlp, isValidYouTubeUrl, youtubeArgs, withRetry } from "@/lib/ytdlp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,15 +37,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const bin = await ytDlpBin();
-    const { stdout } = await runYtDlp(bin, [
-      "-j",
-      "--no-playlist",
-      "--no-warnings",
-      "--extractor-args",
-      "youtube:player_client=default,android_vr",
-      ...cookieArgs(),
-      url,
-    ]);
+    const { stdout } = await withRetry(() =>
+      runYtDlp(bin, ["-j", "--no-playlist", "--no-warnings", ...youtubeArgs(), url]),
+    );
     const meta = JSON.parse(stdout);
 
     const formats: RawFormat[] = Array.isArray(meta.formats) ? meta.formats : [];

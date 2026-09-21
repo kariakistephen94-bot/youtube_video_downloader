@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ConvertCard from "./ConvertCard";
 
 type Option = {
   id: string;
@@ -74,9 +75,12 @@ export default function Home() {
     setError("");
     setBusyId(opt.id);
 
+    const token = Math.random().toString(36).slice(2);
+    const cookieName = `dl_${token}`;
     const params = new URLSearchParams({
       url: info.webpageUrl,
       format: opt.id,
+      token,
     });
     const href = `/api/download?${params.toString()}`;
 
@@ -86,24 +90,36 @@ export default function Home() {
     // there's a "Preparing…" pause before the browser's download begins.
     const iframe = document.createElement("iframe");
     iframe.style.display = "none";
+
+    const finish = (message?: string) => {
+      clearInterval(poll);
+      document.cookie = `${cookieName}=; Path=/; Max-Age=0`;
+      setBusyId((cur) => (cur === opt.id ? null : cur));
+      if (message) setError(message);
+      // Removing the frame does not cancel a download that has started saving.
+      setTimeout(() => iframe.remove(), 60 * 1000);
+    };
+
+    // The server sets this cookie on the file response, i.e. when the
+    // browser's download actually begins.
+    const poll = setInterval(() => {
+      if (document.cookie.split("; ").some((c) => c.startsWith(`${cookieName}=`))) {
+        finish();
+      }
+    }, 500);
+
+    // Attachment responses don't render in the frame; an error response does,
+    // so a load with body text means the download failed.
+    iframe.onload = () => {
+      let text = "";
+      try {
+        text = iframe.contentDocument?.body?.innerText.trim() ?? "";
+      } catch {}
+      if (text) finish(`Download failed: ${text}`);
+    };
+
     iframe.src = href;
     document.body.appendChild(iframe);
-
-    // The server needs time to prepare long videos; keep the frame alive well
-    // past that, then clean it up. Removing it does not cancel a download that
-    // has already started saving.
-    setTimeout(
-      () => {
-        iframe.remove();
-      },
-      30 * 60 * 1000,
-    );
-
-    // We can't observe a native download's completion, so clear the busy hint
-    // after a short delay once the request is on its way.
-    setTimeout(() => {
-      setBusyId((cur) => (cur === opt.id ? null : cur));
-    }, 4000);
   }
 
   return (
@@ -172,7 +188,7 @@ export default function Home() {
                     {busy ? (
                       <>
                         <span className="spinner" />
-                        Starting…
+                        Preparing…
                       </>
                     ) : (
                       <>↓ Download</>
@@ -184,6 +200,8 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <ConvertCard />
 
       <p className="note">
         Runs locally with yt-dlp + ffmpeg. Any length is supported — large

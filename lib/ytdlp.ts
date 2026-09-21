@@ -44,6 +44,32 @@ export function cookieArgs(): string[] {
   return browser ? ["--cookies-from-browser", browser] : [];
 }
 
+// Cookie/client args for YouTube. Without cookies, prefer clients that serve
+// un-throttled media URLs (reduces 403s). With cookies, let yt-dlp choose:
+// forcing android_vr (which can't use cookies) intermittently fails with
+// "The page needs to be reloaded".
+export function youtubeArgs(): string[] {
+  const cookies = cookieArgs();
+  if (cookies.length) return cookies;
+  return ["--extractor-args", "youtube:player_client=default,android_vr"];
+}
+
+// YouTube sometimes rejects a request transiently; these are worth a retry.
+export function isTransientYtError(message: string): boolean {
+  return /page needs to be reloaded|HTTP Error 403|HTTP Error 5\d\d/i.test(message);
+}
+
+export async function withRetry<T>(fn: () => Promise<T>, attempts = 2): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (i >= attempts || !isTransientYtError(msg)) throw err;
+    }
+  }
+}
+
 // Run yt-dlp and capture stdout. Rejects with stderr on non-zero exit.
 export function runYtDlp(
   bin: string,

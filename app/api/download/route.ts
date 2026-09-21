@@ -1,11 +1,10 @@
 import { NextRequest } from "next/server";
-import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import { createReadStream } from "node:fs";
 import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ytDlpBin, isValidYouTubeUrl, cookieArgs } from "@/lib/ytdlp";
+import { ytDlpBin, isValidYouTubeUrl, runYtDlp, youtubeArgs, withRetry } from "@/lib/ytdlp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,14 +31,15 @@ function contentTypeFor(ext: string): string {
 export async function GET(req: NextRequest) {
   const url = (req.nextUrl.searchParams.get("url") ?? "").trim();
   const format = (req.nextUrl.searchParams.get("format") ?? "").trim();
+  // Client-generated id; echoed back as a cookie so the page knows when the
+  // file has actually started downloading.
+  const token = (req.nextUrl.searchParams.get("token") ?? "").replace(/[^a-z0-9]/gi, "");
 
   if (!url || !isValidYouTubeUrl(url)) {
     return new Response("Invalid or missing YouTube URL.", { status: 400 });
   }
 
   // Build yt-dlp args from the requested format id.
-  // The extractor-args + retries reduce YouTube's intermittent 403s by
-  // preferring clients that serve un-throttled media URLs.
   const args: string[] = [
     "--no-playlist",
     "--no-warnings",
@@ -48,9 +48,10 @@ export async function GET(req: NextRequest) {
     "5",
     "--fragment-retries",
     "5",
-    "--extractor-args",
-    "youtube:player_client=default,android_vr",
-    ...cookieArgs(),
+    // Fetch several DASH fragments in parallel; long videos are much faster.
+    "--concurrent-fragments",
+    "4",
+    ...youtubeArgs(),
   ];
   let expectedExt = "mp4";
 
@@ -89,16 +90,7 @@ export async function GET(req: NextRequest) {
     const outTemplate = path.join(workDir, "%(title).150s.%(ext)s");
     args.push("-o", outTemplate, url);
 
-    await new Promise<void>((resolve, reject) => {
-      const proc = spawn(bin, args, { windowsHide: true });
-      let stderr = "";
-      proc.stderr.on("data", (d) => (stderr += d.toString()));
-      proc.on("error", reject);
-      proc.on("close", (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(stderr || `yt-dlp exited with code ${code}`));
-      });
-    });
+    await withRetry(() => runYtDlp(bin, args));
 
     // Find the produced file (prefer the expected extension).
     const entries = await readdir(workDir);
@@ -129,6 +121,9 @@ export async function GET(req: NextRequest) {
       )}`,
       "Cache-Control": "no-store",
     });
+    if (token) {
+      headers.append("Set-Cookie", `dl_${token}=1; Path=/; Max-Age=120; SameSite=Lax`);
+    }
 
     return new Response(webStream, { status: 200, headers });
   } catch (err) {
